@@ -1,0 +1,21 @@
+name: Build Qrozi APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir proj && unzip -q ./*.zip -d proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - working-directory: proj
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleLiteFcmRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qrozi-apk
+          path: proj/app/build/outputs/apk/**/release/*.apk
