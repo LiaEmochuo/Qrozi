@@ -12,10 +12,23 @@ jobs:
           java-version: 17
       - name: Accept licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-      - working-directory: proj
+      - name: Build
+        working-directory: proj
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/qrozi.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/qrozi.jks"
+            echo "Signing with the real Qrozi key"
+          else
+            echo "WARNING: no signing key set, using the debug key"
+          fi
           ./gradlew --no-daemon assembleLiteFcmRelease
       - uses: actions/upload-artifact@v4
         with:
